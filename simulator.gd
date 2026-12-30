@@ -306,9 +306,12 @@ func _refresh_simulation_readouts() -> void:
 			var v1: Variant = CircuitManager.get_pin_voltage(comp.pins[1].id)
 			if v0 != null and v1 != null:
 				var voltage := float(v0) - float(v1)
-				comp.update_label_readout("dV: %s V" % _format_value(voltage))
+				var readout := "dV: %s V" % _format_value(voltage)
 				if comp is LED_SCRIPT:
 					comp.update_brightness(voltage)
+					if comp.is_overcurrent:
+						readout += "\n" + comp.overcurrent_warning()
+				comp.update_label_readout(readout)
 				continue
 		comp.update_label_readout()
 	_update_inspector_readout()
@@ -685,6 +688,8 @@ func _update_inspector_readout() -> void:
 		var v1: Variant = CircuitManager.get_pin_voltage(inspected_component.pins[1].id)
 		if v0 != null and v1 != null:
 			lines.append("dV (0-1): %s V" % _format_value(float(v0) - float(v1)))
+	if inspected_component is LED_SCRIPT and inspected_component.is_overcurrent:
+		lines.append(inspected_component.overcurrent_warning())
 	var current_idx_variant: Variant = inspected_component.get("current_index")
 	if current_idx_variant != null:
 		var current_idx: int = int(current_idx_variant)

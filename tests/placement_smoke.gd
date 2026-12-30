@@ -269,6 +269,8 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	check(circuit_manager.last_solve_succeeded and is_zero_approx(circuit_manager.guess[supply.current_index]) and lens.emission_energy_multiplier == 0, "Reverse LED blocks current and stays dark")
+	var led_label := led.get_node("Label") as Label3D
+	check(not led_label.text.contains("Overcurrent"), "Reverse LED has no overcurrent warning")
 	run_button.pressed.emit()
 	# Capture a clean in-engine overview of every component.
 	simulator.get_node("Camera").position = Vector3(0, 7.5, 6)
@@ -278,5 +280,43 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
 		check(image.save_png("/tmp/opencode/go-circuit-placement.png") == OK, "Saved Godot placement screenshot")
+	# Bypass the current-limiting resistor and connect the LED directly to 5 V.
+	simulator._create_wire(supply.pins[0], led.pins[0])
+	supply.voltage = 5.0
+	simulator._inspect_component(led)
+	var readout := simulator.get_node("CanvasLayer/Control/InspectorPanel/Margin/VBox/ReadoutLabel") as Label
+	run_button.pressed.emit()
+	await physics_frame
+	await physics_frame
+	check(simulator.is_running and circuit_manager.last_solve_succeeded and is_equal_approx(circuit_manager.get_pin_voltage(led.pins[0].id), 5.0), "Direct 5 V LED circuit solves without stopping")
+	check(led_label.text.contains("Overcurrent") and readout.text.contains("20 mA"), "Overcurrent appears on the LED and in its inspector")
+	supply.voltage = 1.91
+	await physics_frame
+	await physics_frame
+	check(not led_label.text.contains("Overcurrent") and not readout.text.contains("Overcurrent") and lens.emission_energy_multiplier > 0, "Dropping below 20 mA clears the warning while the LED stays lit")
+	# A switch can join two independently grounded circuits without rebuilding the node map.
+	var bridge = load("res://components/linear/switch/switch.gd").new()
+	components.add_child(bridge)
+	simulator._create_wire(battery.pins[0], bridge.pins[0])
+	simulator._create_wire(bridge.pins[1], supply.pins[1])
+	await physics_frame
+	await physics_frame
+	var first_neg: int = battery.pins[1].id
+	var second_neg: int = supply.pins[1].id
+	check(is_zero_approx(circuit_manager.get_pin_voltage(first_neg)) and is_zero_approx(circuit_manager.get_pin_voltage(second_neg)), "Independent circuits ground both battery negatives")
+	bridge.closed = true
+	await physics_frame
+	await physics_frame
+	var first_v: float = circuit_manager.get_pin_voltage(first_neg)
+	var second_v: float = circuit_manager.get_pin_voltage(second_neg)
+	check(circuit_manager.last_solve_succeeded and is_equal_approx(second_v - first_v, 5.0) and (is_zero_approx(first_v) or is_zero_approx(second_v)), "Joined circuits ground one battery negative and preserve the source voltage")
+	bridge.closed = false
+	supply.voltage = 5.0
+	await physics_frame
+	await physics_frame
+	check(circuit_manager.last_solve_succeeded and is_zero_approx(circuit_manager.get_pin_voltage(first_neg)) and is_zero_approx(circuit_manager.get_pin_voltage(second_neg)), "Reopening the switch restores both grounds")
+	check(led_label.text.contains("Overcurrent"), "Overcurrent warning returns when current rises")
+	run_button.pressed.emit()
+	check(not led_label.text.contains("Overcurrent") and not readout.text.contains("Overcurrent"), "Stopping clears the overcurrent warning")
 	print("PLACEMENT_SMOKE_FAILURES=", failures)
 	quit(0 if failures == 0 else 1)

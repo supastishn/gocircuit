@@ -1,4 +1,6 @@
 extends Node
+const BATTERY_SCRIPT := preload("res://components/linear/battery/battery.gd")
+const SWITCH_SCRIPT := preload("res://components/linear/switch/switch.gd")
 class DSU extends RefCounted:
 	var parents: Dictionary = {}
 	var rank: Dictionary = {}
@@ -98,6 +100,9 @@ var guess: PackedFloat64Array = PackedFloat64Array()
 var residual: PackedFloat64Array = PackedFloat64Array()
 var cache: Dictionary = {}
 var pins: Dictionary = {}
+var _ground_nodes: Array[int] = []
+var _battery_negatives: Array[int] = []
+var _switch_states: Dictionary = {}
 var node_count: int = 0
 var next_pin_id: int = 0
 var last_solve_succeeded: bool = false
@@ -111,6 +116,9 @@ func reset() -> void:
 	guess.clear()
 	residual.clear()
 	pins.clear()
+	_ground_nodes.clear()
+	_battery_negatives.clear()
+	_switch_states.clear()
 	connections.clear()
 	cache.clear()
 	global_dsu = DSU.new()
@@ -174,17 +182,42 @@ func prepare_jacobian(clear_cache: bool = true) -> void:
 		node_count = maxi(node_count, pins[pin_id] + 1)
 	var total_unknowns: int = node_count
 	var components := get_tree().get_nodes_in_group("Node")
+	_battery_negatives.clear()
 	for component in components:
 		if component == null or component.is_queued_for_deletion():
 			continue
+		if component is BATTERY_SCRIPT:
+			_battery_negatives.append(component.get_pin_node(1, pins))
 		if component.has_method("assign_mna_index"):
 			total_unknowns += component.assign_mna_index(total_unknowns)
+	# Pick a random battery priority once, so voltages stay stable between ticks.
+	_battery_negatives.shuffle()
+	_select_grounds(components)
 	jacobian.resize(total_unknowns * total_unknowns)
 	jacobian.fill(0.0)
 	guess.resize(total_unknowns)
 	guess.fill(0.0)
 	residual.resize(total_unknowns)
 	residual.fill(0.0)
+func _select_grounds(components: Array[Node]) -> void:
+	# Group wire nodes into circuits without merging their voltage unknowns.
+	var circuits := DSU.new()
+	_switch_states.clear()
+	for component in components:
+		if component.is_queued_for_deletion() or component.pins.size() < 2:
+			continue
+		if component is SWITCH_SCRIPT:
+			_switch_states[component] = component.closed
+			if not component.closed:
+				continue
+		circuits.union(component.get_pin_node(0, pins), component.get_pin_node(1, pins))
+	var references := {}
+	for node in range(node_count):
+		references[circuits.find(node)] = node
+	# Override the fallback node wherever the circuit contains a battery.
+	for negative in _battery_negatives:
+		references[circuits.find(negative)] = negative
+	_ground_nodes.assign(references.values())
 func get_shunt_conductance() -> float:
 	return 1.0 / maxf(shunt_resistance, 1e-12)
 func process_all_fx(curr_guess: PackedFloat64Array) -> void:
@@ -198,6 +231,9 @@ func process_all_fx(curr_guess: PackedFloat64Array) -> void:
 	var shunt_conductance: float = get_shunt_conductance()
 	for node_idx in range(mini(node_count, curr_guess.size())):
 		residual[node_idx] += shunt_conductance * curr_guess[node_idx]
+	# Replace one redundant current balance per circuit with V_ground = 0.
+	for ground in _ground_nodes:
+		residual[ground] = curr_guess[ground]
 func process_all_jacobians(curr_guess: PackedFloat64Array) -> void:
 	jacobian.fill(0.0)
 	var components := get_tree().get_nodes_in_group("Node")
@@ -209,6 +245,11 @@ func process_all_jacobians(curr_guess: PackedFloat64Array) -> void:
 	var shunt_conductance: float = get_shunt_conductance()
 	for node_idx in range(mini(node_count, shared)):
 		jacobian[node_idx * shared + node_idx] += shunt_conductance
+	for ground in _ground_nodes:
+		var row := ground * shared
+		for column in range(shared):
+			jacobian[row + column] = 0.0
+		jacobian[row + ground] = 1.0
 func get_pin_voltage(pin_id: int) -> Variant:
 	if not pins.has(pin_id):
 		return null
@@ -227,9 +268,15 @@ func perform_newton_raphson(iteration_limit: int = -1, tolerance: float = -1.0) 
 		return guess
 	# Switches can change between solves without changing the node map or matrix size.
 	var closed_nodes := DSU.new()
-	for component in get_tree().get_nodes_in_group("Node"):
-		if not component.is_queued_for_deletion() and component.has_method("prepare_switch_constraint"):
+	var components := get_tree().get_nodes_in_group("Node")
+	var switches_changed := false
+	for component in components:
+		if not component.is_queued_for_deletion() and component is SWITCH_SCRIPT:
 			component.prepare_switch_constraint(closed_nodes, pins)
+			if _switch_states.get(component) != component.closed:
+				switches_changed = true
+	if switches_changed:
+		_select_grounds(components)
 	var curr_guess: PackedFloat64Array = guess.duplicate()
 	var rhs: PackedFloat64Array = PackedFloat64Array()
 	rhs.resize(n)
