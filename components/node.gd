@@ -67,6 +67,13 @@ func ensure_two_horizontal_pins(offset_x: float, offset_y: float = 0.0) -> void:
 		{"pos": Vector3(-offset_x, offset_y, 0.0), "rot": Vector3(0.0, 0.0, 90.0)},
 		{"pos": Vector3(offset_x, offset_y, 0.0), "rot": Vector3(0.0, 0.0, -90.0)}
 	])
+func configure_meter() -> void:
+	clear_model()
+	ensure_pins([
+		{"pos": Vector3(-0.66, 0, 0), "rot": Vector3(0, 0, 90), "color": Color(0.95, 0.25, 0.16)},
+		{"pos": Vector3(0.66, 0, 0), "rot": Vector3(0, 0, -90), "color": Color(0.14, 0.16, 0.20)}
+	])
+	update_hit_box(Vector3(0.9, 0.5, 0.6))
 func ensure_pins(configs: Array) -> void:
 	var pins_container := _get_or_create_pins_container()
 	var existing: Array[Pin] = []

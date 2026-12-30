@@ -59,6 +59,7 @@ func _get_all_line_edits() -> Array[LineEdit]:
 	]
 func _populate_fields() -> void:
 	var fields := $SettingsPanel/Margin/VBox/Scroll/FieldsVBox
+	fields.get_node("VoltageOverlays").button_pressed = CircuitManager.show_voltage_overlays
 	(fields.get_node("ShuntRow/ShuntInput") as LineEdit).text = str(CircuitManager.shunt_resistance)
 	(fields.get_node("ResistorRow/ResistorInput") as LineEdit).text = str(CircuitManager.default_resistor_resistance)
 	(fields.get_node("MinValRow/MinValInput") as LineEdit).text = str(CircuitManager.min_user_property_value)
@@ -134,6 +135,7 @@ func _apply_inputs() -> bool:
 	MatrixOps.pivot_epsilon = clamped_eps
 	CircuitManager.camera_sensitivity = clamped_sens
 	CircuitManager.camera_move_speed = clamped_speed
+	CircuitManager.show_voltage_overlays = fields.get_node("VoltageOverlays").button_pressed
 	CircuitManager.save_settings()
 	_populate_fields()
 	var any_clamped: bool = (clamped_shunt != raw_shunt) or (clamped_resistor != raw_resistor) or (clamped_min_val != raw_min_val) or (clamped_max_val != raw_max_val) or (clamped_ticks != raw_ticks) or (clamped_iter != raw_iter) or (clamped_tol != raw_tol) or (clamped_eps != raw_eps) or (clamped_sens != raw_sens) or (clamped_speed != raw_speed)

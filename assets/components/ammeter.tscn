@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Shell"]
+albedo_color = Color(0.095, 0.13, 0.18, 1)
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="Trim"]
+albedo_color = Color(0.76, 0.83, 0.88, 1)
+metallic = 0.65
+roughness = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Red"]
+albedo_color = Color(0.92, 0.14, 0.09, 1)
+
+[sub_resource type="StandardMaterial3D" id="Black"]
+albedo_color = Color(0.025, 0.03, 0.04, 1)
+
+[sub_resource type="CylinderMesh" id="Socket"]
+top_radius = 0.102
+bottom_radius = 0.102
+height = 0.16
+
+[sub_resource type="CylinderMesh" id="Barrel"]
+material = SubResource("Shell")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.64
+
+[sub_resource type="CylinderMesh" id="Case"]
+material = SubResource("Shell")
+top_radius = 0.30
+bottom_radius = 0.28
+height = 0.20
+
+[sub_resource type="CylinderMesh" id="Bezel"]
+material = SubResource("Trim")
+top_radius = 0.271
+bottom_radius = 0.296
+height = 0.038
+
+[sub_resource type="CylinderMesh" id="Face"]
+material = SubResource("Black")
+top_radius = 0.235
+bottom_radius = 0.235
+height = 0.014
+
+[node name="Ammeter" type="Node3D"]
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Barrel")
+
+[node name="Positive" type="MeshInstance3D" parent="."]
+position = Vector3(-0.384, 0, 0)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Socket")
+material_override = SubResource("Red")
+
+[node name="Negative" type="MeshInstance3D" parent="."]
+position = Vector3(0.384, 0, 0)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Socket")
+material_override = SubResource("Black")
+
+[node name="Dial" type="Node3D" parent="."]
+rotation = Vector3(0.628319, 0, 0)
+position = Vector3(0, 0.035, 0)
+
+[node name="Case" type="MeshInstance3D" parent="Dial"]
+mesh = SubResource("Case")
+
+[node name="Bezel" type="MeshInstance3D" parent="Dial"]
+position = Vector3(0, 0.118, 0)
+mesh = SubResource("Bezel")
+
+[node name="Face" type="MeshInstance3D" parent="Dial"]
+position = Vector3(0, 0.143, 0)
+mesh = SubResource("Face")
+
+[node name="Unit" type="Label3D" parent="Dial"]
+position = Vector3(0, 0.153, 0)
+rotation = Vector3(-1.570796, 0, 0)
+pixel_size = 0.0038
+modulate = Color(1, 0.74, 0.2, 1)
+text = "A"
+font_size = 96
+outline_size = 0

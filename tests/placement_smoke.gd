@@ -318,5 +318,77 @@ func _run() -> void:
 	check(led_label.text.contains("Overcurrent"), "Overcurrent warning returns when current rises")
 	run_button.pressed.emit()
 	check(not led_label.text.contains("Overcurrent") and not readout.text.contains("Overcurrent"), "Stopping clears the overcurrent warning")
+	simulator._close_inspector()
+	for part in ["Ammeter", "Voltmeter", "Voltmeter", "Resistor"]:
+		var button := palette.get_node(part + "Button") as Button
+		palette.get_parent().ensure_control_visible(button)
+		await process_frame
+		await process_frame
+		var pos := button.get_global_rect().get_center()
+		await touch(pos, true)
+		await touch(pos, false)
+	var ammeter = components.get_child(-4)
+	var voltmeter = components.get_child(-3)
+	var probe = components.get_child(-2)
+	var load_resistor = components.get_child(-1)
+	check(ammeter.get_node("Model/Ammeter/Dial/Unit").text == "A" and voltmeter.get_node("Model/Voltmeter/Dial/Unit").text == "V", "Palette places distinct meter models")
+	load_resistor.resistance = 100.0
+	simulator._create_wire(battery.pins[0], ammeter.pins[0])
+	simulator._create_wire(ammeter.pins[1], load_resistor.pins[0])
+	simulator._create_wire(load_resistor.pins[1], battery.pins[1])
+	for i in range(2):
+		simulator._create_wire(voltmeter.pins[i], load_resistor.pins[i])
+		simulator._create_wire(probe.pins[i], bridge.pins[i])
+	var amps := ammeter.get_node("Label") as Label3D
+	var volts := voltmeter.get_node("Label") as Label3D
+	var load_label := load_resistor.get_node("Label") as Label3D
+	simulator._inspect_component(probe)
+	run_button.pressed.emit()
+	await physics_frame
+	await physics_frame
+	check(amps.text.ends_with("0.0500 A") and volts.text.ends_with("5.0000 V") and is_equal_approx(circuit_manager.guess[ammeter.current_index], 0.05), "Series ammeter and parallel voltmeter measure the 100 Ohm load without loading it")
+	check(is_equal_approx(circuit_manager.get_pin_voltage(ammeter.pins[0].id), circuit_manager.get_pin_voltage(ammeter.pins[1].id)), "Ammeter has zero voltage drop")
+	check(probe.get_node("Label").text.ends_with("— V") and readout.text == "No common reference" and is_zero_approx(circuit_manager.get_pin_voltage(second_neg)), "Voltmeter across independent circuits leaves grounds separate")
+	var settings := simulator.get_node("CanvasLayer/Control/SettingsMenu")
+	# Exercise Apply & Close without leaving changes to the user's preferences.
+	var settings_path: String = circuit_manager.SETTINGS_FILE_PATH
+	var had_settings := FileAccess.file_exists(settings_path)
+	var original_settings := FileAccess.get_file_as_bytes(settings_path) if had_settings else PackedByteArray()
+	if had_settings:
+		circuit_manager.show_voltage_overlays = true
+		await physics_frame
+		await physics_frame
+	simulator._open_settings_page()
+	var overlays := settings.get_node("SettingsPanel/Margin/VBox/Scroll/FieldsVBox/VoltageOverlays") as CheckBox
+	check(overlays.button_pressed and load_label.text.contains("dV:"), "Voltage overlays start enabled")
+	overlays.button_pressed = false
+	settings.get_node("SettingsPanel/Margin/VBox/FooterHBox/ApplyButton").pressed.emit()
+	circuit_manager.show_voltage_overlays = true
+	circuit_manager.load_settings()
+	await physics_frame
+	await physics_frame
+	check(not settings.visible and not circuit_manager.show_voltage_overlays and load_label.text == "Resistor", "Settings persist the hidden voltage overlays")
+	check(amps.text.ends_with("0.0500 A") and volts.text.ends_with("5.0000 V") and led_label.text.contains("Overcurrent") and not led_label.text.contains("dV:"), "Hiding overlays preserves meters and LED warnings")
+	supply.voltage = 1.91
+	battery.voltage = -5.0
+	bridge.closed = true
+	await physics_frame
+	await physics_frame
+	check(amps.text.ends_with("-0.0500 A") and volts.text.ends_with("-5.0000 V"), "Both meters show reversed polarity")
+	check(probe.has_common_reference and readout.text.contains("dV (0-1)"), "Closing the bridge restores the probe reading and inspector voltages")
+	simulator._open_settings_page()
+	overlays.button_pressed = true
+	settings.get_node("SettingsPanel/Margin/VBox/FooterHBox/ApplyButton").pressed.emit()
+	await physics_frame
+	await physics_frame
+	check(load_label.text.contains("dV:"), "Voltage overlays can be restored live")
+	run_button.pressed.emit()
+	check(amps.text == "Ammeter" and volts.text == "Voltmeter", "Stopping clears meter readings")
+	if had_settings:
+		var file := FileAccess.open(settings_path, FileAccess.WRITE)
+		file.store_buffer(original_settings)
+		file.close()
+	else:
+		DirAccess.remove_absolute(settings_path)
 	print("PLACEMENT_SMOKE_FAILURES=", failures)
 	quit(0 if failures == 0 else 1)

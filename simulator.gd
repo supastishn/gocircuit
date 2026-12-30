@@ -14,6 +14,8 @@ const BATTERY_SCRIPT: Script = preload("res://components/linear/battery/battery.
 const CAPACITOR_SCRIPT: Script = preload("res://components/linear/capacitor/capacitor.gd")
 const CURRENT_SOURCE_SCRIPT: Script = preload("res://components/linear/current_source/current_source.gd")
 const SWITCH_SCRIPT: Script = preload("res://components/linear/switch/switch.gd")
+const AMMETER_SCRIPT := preload("res://components/linear/ammeter/ammeter.gd")
+const VOLTMETER_SCRIPT := preload("res://components/linear/voltmeter/voltmeter.gd")
 const DIODE_SCRIPT: Script = preload("res://components/nonlinear/diode/diode.gd")
 const LED_SCRIPT: Script = preload("res://components/nonlinear/led/led.gd")
 var dragging_component: Component = null
@@ -52,6 +54,8 @@ func _ready() -> void:
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/DiodeButton.button_down.connect(_on_palette_button_down.bind(DIODE_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/LEDButton.button_down.connect(_on_palette_button_down.bind(LED_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/SwitchButton.button_down.connect(_on_palette_button_down.bind(SWITCH_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/AmmeterButton.button_down.connect(_on_palette_button_down.bind(AMMETER_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/VoltmeterButton.button_down.connect(_on_palette_button_down.bind(VOLTMETER_SCRIPT))
 	$CanvasLayer/Control/HBox/MenuButton.pressed.connect(_on_menu_button_pressed)
 	$CanvasLayer/Control/HBox/SettingsButton.pressed.connect(_open_settings_page)
 	$CanvasLayer/Control/HBox/RunButton.pressed.connect(_on_run_button_pressed)
@@ -306,11 +310,19 @@ func _refresh_simulation_readouts() -> void:
 			var v1: Variant = CircuitManager.get_pin_voltage(comp.pins[1].id)
 			if v0 != null and v1 != null:
 				var voltage := float(v0) - float(v1)
-				var readout := "dV: %s V" % _format_value(voltage)
+				var readout := ""
+				if comp is AMMETER_SCRIPT:
+					readout = "%s A" % _format_value(CircuitManager.guess[comp.current_index])
+				elif comp is VOLTMETER_SCRIPT:
+					readout = "%s V" % _format_value(voltage) if comp.has_common_reference else "— V"
+				elif CircuitManager.show_voltage_overlays:
+					readout = "dV: %s V" % _format_value(voltage)
 				if comp is LED_SCRIPT:
 					comp.update_brightness(voltage)
 					if comp.is_overcurrent:
-						readout += "\n" + comp.overcurrent_warning()
+						if not readout.is_empty():
+							readout += "\n"
+						readout += comp.overcurrent_warning()
 				comp.update_label_readout(readout)
 				continue
 		comp.update_label_readout()
@@ -542,6 +554,11 @@ func _inspect_component(component: Component) -> void:
 	if inspector_field_bindings.is_empty():
 		var empty_label := Label.new()
 		empty_label.text = "No editable properties"
+		if component is AMMETER_SCRIPT:
+			empty_label.text = "Connect in series.\nPositive current enters the red terminal."
+		elif component is VOLTMETER_SCRIPT:
+			empty_label.text = "Connect in parallel.\nVoltage is red minus black."
+		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		props_vbox.add_child(empty_label)
 	_update_inspector_readout()
 	panel.visible = true
@@ -672,8 +689,11 @@ func _update_inspector_readout() -> void:
 	if inspected_component == null or not is_instance_valid(inspected_component) or inspected_component.is_queued_for_deletion():
 		readout_label.text = "Voltages: --"
 		return
-	if not CircuitManager.last_solve_succeeded:
+	if not is_running or not CircuitManager.last_solve_succeeded:
 		readout_label.text = "Voltages: Run simulation to evaluate"
+		return
+	if inspected_component is VOLTMETER_SCRIPT and not inspected_component.has_common_reference:
+		readout_label.text = "No common reference"
 		return
 	var lines: PackedStringArray = PackedStringArray()
 	for i in range(inspected_component.pins.size()):

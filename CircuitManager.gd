@@ -1,6 +1,8 @@
 extends Node
 const BATTERY_SCRIPT := preload("res://components/linear/battery/battery.gd")
 const SWITCH_SCRIPT := preload("res://components/linear/switch/switch.gd")
+const IDEAL_LINK_SCRIPT := preload("res://components/linear/ideal_link.gd")
+const VOLTMETER_SCRIPT := preload("res://components/linear/voltmeter/voltmeter.gd")
 class DSU extends RefCounted:
 	var parents: Dictionary = {}
 	var rank: Dictionary = {}
@@ -45,6 +47,7 @@ var convergence_tolerance: float = DEFAULT_CONVERGENCE_TOLERANCE
 var pivot_epsilon: float = DEFAULT_PIVOT_EPSILON
 var camera_sensitivity: float = DEFAULT_CAMERA_SENSITIVITY
 var camera_move_speed: float = DEFAULT_CAMERA_MOVE_SPEED
+var show_voltage_overlays := true
 func _ready() -> void:
 	load_settings()
 func save_settings() -> void:
@@ -59,6 +62,7 @@ func save_settings() -> void:
 	config.set_value("simulation", "pivot_epsilon", pivot_epsilon)
 	config.set_value("camera", "sensitivity", camera_sensitivity)
 	config.set_value("camera", "move_speed", camera_move_speed)
+	config.set_value("display", "show_voltage_overlays", show_voltage_overlays)
 	config.save(SETTINGS_FILE_PATH)
 func load_settings() -> void:
 	var config := ConfigFile.new()
@@ -77,6 +81,7 @@ func load_settings() -> void:
 	pivot_epsilon = clampf(float(config.get_value("simulation", "pivot_epsilon", DEFAULT_PIVOT_EPSILON)), 1e-15, 1e-3)
 	camera_sensitivity = clampf(float(config.get_value("camera", "sensitivity", DEFAULT_CAMERA_SENSITIVITY)), 0.0005, 0.05)
 	camera_move_speed = clampf(float(config.get_value("camera", "move_speed", DEFAULT_CAMERA_MOVE_SPEED)), 0.5, 50.0)
+	show_voltage_overlays = config.get_value("display", "show_voltage_overlays", true)
 	if is_instance_valid(MatrixOps):
 		MatrixOps.pivot_epsilon = pivot_epsilon
 func reset_settings_to_defaults() -> void:
@@ -90,6 +95,7 @@ func reset_settings_to_defaults() -> void:
 	pivot_epsilon = DEFAULT_PIVOT_EPSILON
 	camera_sensitivity = DEFAULT_CAMERA_SENSITIVITY
 	camera_move_speed = DEFAULT_CAMERA_MOVE_SPEED
+	show_voltage_overlays = true
 	if is_instance_valid(MatrixOps):
 		MatrixOps.pivot_epsilon = pivot_epsilon
 	save_settings()
@@ -202,15 +208,22 @@ func prepare_jacobian(clear_cache: bool = true) -> void:
 func _select_grounds(components: Array[Node]) -> void:
 	# Group wire nodes into circuits without merging their voltage unknowns.
 	var circuits := DSU.new()
+	var voltmeters: Array[Node] = []
 	_switch_states.clear()
 	for component in components:
 		if component.is_queued_for_deletion() or component.pins.size() < 2:
+			continue
+		if component is VOLTMETER_SCRIPT:
+			voltmeters.append(component)
 			continue
 		if component is SWITCH_SCRIPT:
 			_switch_states[component] = component.closed
 			if not component.closed:
 				continue
 		circuits.union(component.get_pin_node(0, pins), component.get_pin_node(1, pins))
+	# Probes on separate circuits have no meaningful voltage difference.
+	for meter in voltmeters:
+		meter.has_common_reference = circuits.find(meter.get_pin_node(0, pins)) == circuits.find(meter.get_pin_node(1, pins))
 	var references := {}
 	for node in range(node_count):
 		references[circuits.find(node)] = node
@@ -271,9 +284,9 @@ func perform_newton_raphson(iteration_limit: int = -1, tolerance: float = -1.0) 
 	var components := get_tree().get_nodes_in_group("Node")
 	var switches_changed := false
 	for component in components:
-		if not component.is_queued_for_deletion() and component is SWITCH_SCRIPT:
-			component.prepare_switch_constraint(closed_nodes, pins)
-			if _switch_states.get(component) != component.closed:
+		if not component.is_queued_for_deletion() and component is IDEAL_LINK_SCRIPT:
+			component.prepare_constraint(closed_nodes, pins)
+			if component is SWITCH_SCRIPT and _switch_states.get(component) != component.closed:
 				switches_changed = true
 	if switches_changed:
 		_select_grounds(components)

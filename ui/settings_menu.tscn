@@ -51,6 +51,11 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
+[node name="VoltageOverlays" type="CheckBox" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Show voltage overlays"
+button_pressed = true
 [node name="ShuntRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
 layout_mode = 2
 [node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/ShuntRow"]
