@@ -23,6 +23,74 @@ class DSU extends RefCounted:
 		if rank[root_x] == rank[root_y]:
 			rank[root_x] += 1
 		return true
+const SETTINGS_FILE_PATH: String = "user://settings.cfg"
+const DEFAULT_SHUNT_RESISTANCE: float = 1e10
+const DEFAULT_RESISTOR_RESISTANCE: float = 1.0
+const DEFAULT_MIN_USER_PROPERTY_VALUE: float = 1e-9
+const DEFAULT_MAX_USER_PROPERTY_VALUE: float = 1e9
+const DEFAULT_PHYSICS_TICKS: int = 60
+const DEFAULT_MAX_ITERATIONS: int = 100
+const DEFAULT_CONVERGENCE_TOLERANCE: float = 1e-7
+const DEFAULT_PIVOT_EPSILON: float = 1e-13
+const DEFAULT_CAMERA_SENSITIVITY: float = 0.005
+const DEFAULT_CAMERA_MOVE_SPEED: float = 5.0
+var shunt_resistance: float = DEFAULT_SHUNT_RESISTANCE
+var default_resistor_resistance: float = DEFAULT_RESISTOR_RESISTANCE
+var min_user_property_value: float = DEFAULT_MIN_USER_PROPERTY_VALUE
+var max_user_property_value: float = DEFAULT_MAX_USER_PROPERTY_VALUE
+var max_iterations: int = DEFAULT_MAX_ITERATIONS
+var convergence_tolerance: float = DEFAULT_CONVERGENCE_TOLERANCE
+var pivot_epsilon: float = DEFAULT_PIVOT_EPSILON
+var camera_sensitivity: float = DEFAULT_CAMERA_SENSITIVITY
+var camera_move_speed: float = DEFAULT_CAMERA_MOVE_SPEED
+func _ready() -> void:
+	load_settings()
+func save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("simulation", "shunt_resistance", shunt_resistance)
+	config.set_value("simulation", "default_resistor_resistance", default_resistor_resistance)
+	config.set_value("simulation", "min_user_property_value", min_user_property_value)
+	config.set_value("simulation", "max_user_property_value", max_user_property_value)
+	config.set_value("simulation", "physics_ticks_per_second", Engine.physics_ticks_per_second)
+	config.set_value("simulation", "max_iterations", max_iterations)
+	config.set_value("simulation", "convergence_tolerance", convergence_tolerance)
+	config.set_value("simulation", "pivot_epsilon", pivot_epsilon)
+	config.set_value("camera", "sensitivity", camera_sensitivity)
+	config.set_value("camera", "move_speed", camera_move_speed)
+	config.save(SETTINGS_FILE_PATH)
+func load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_FILE_PATH) != OK:
+		return
+	min_user_property_value = clampf(float(config.get_value("simulation", "min_user_property_value", DEFAULT_MIN_USER_PROPERTY_VALUE)), 1e-15, 1e6)
+	max_user_property_value = clampf(float(config.get_value("simulation", "max_user_property_value", DEFAULT_MAX_USER_PROPERTY_VALUE)), 1e-6, 1e15)
+	if min_user_property_value >= max_user_property_value:
+		min_user_property_value = DEFAULT_MIN_USER_PROPERTY_VALUE
+		max_user_property_value = DEFAULT_MAX_USER_PROPERTY_VALUE
+	shunt_resistance = clampf(float(config.get_value("simulation", "shunt_resistance", DEFAULT_SHUNT_RESISTANCE)), 1.0, 1e12)
+	default_resistor_resistance = clampf(float(config.get_value("simulation", "default_resistor_resistance", DEFAULT_RESISTOR_RESISTANCE)), min_user_property_value, max_user_property_value)
+	Engine.physics_ticks_per_second = clampi(int(config.get_value("simulation", "physics_ticks_per_second", DEFAULT_PHYSICS_TICKS)), 1, 1000)
+	max_iterations = clampi(int(config.get_value("simulation", "max_iterations", DEFAULT_MAX_ITERATIONS)), 1, 1000)
+	convergence_tolerance = clampf(float(config.get_value("simulation", "convergence_tolerance", DEFAULT_CONVERGENCE_TOLERANCE)), 1e-12, 1e-1)
+	pivot_epsilon = clampf(float(config.get_value("simulation", "pivot_epsilon", DEFAULT_PIVOT_EPSILON)), 1e-15, 1e-3)
+	camera_sensitivity = clampf(float(config.get_value("camera", "sensitivity", DEFAULT_CAMERA_SENSITIVITY)), 0.0005, 0.05)
+	camera_move_speed = clampf(float(config.get_value("camera", "move_speed", DEFAULT_CAMERA_MOVE_SPEED)), 0.5, 50.0)
+	if is_instance_valid(MatrixOps):
+		MatrixOps.pivot_epsilon = pivot_epsilon
+func reset_settings_to_defaults() -> void:
+	shunt_resistance = DEFAULT_SHUNT_RESISTANCE
+	default_resistor_resistance = DEFAULT_RESISTOR_RESISTANCE
+	min_user_property_value = DEFAULT_MIN_USER_PROPERTY_VALUE
+	max_user_property_value = DEFAULT_MAX_USER_PROPERTY_VALUE
+	Engine.physics_ticks_per_second = DEFAULT_PHYSICS_TICKS
+	max_iterations = DEFAULT_MAX_ITERATIONS
+	convergence_tolerance = DEFAULT_CONVERGENCE_TOLERANCE
+	pivot_epsilon = DEFAULT_PIVOT_EPSILON
+	camera_sensitivity = DEFAULT_CAMERA_SENSITIVITY
+	camera_move_speed = DEFAULT_CAMERA_MOVE_SPEED
+	if is_instance_valid(MatrixOps):
+		MatrixOps.pivot_epsilon = pivot_epsilon
+	save_settings()
 var connections: Array = []
 var global_dsu := DSU.new()
 var jacobian: PackedFloat64Array = PackedFloat64Array()
@@ -30,6 +98,14 @@ var guess: PackedFloat64Array = PackedFloat64Array()
 var residual: PackedFloat64Array = PackedFloat64Array()
 var cache: Dictionary = {}
 var pins: Dictionary = {}
+var node_count: int = 0
+var next_pin_id: int = 0
+var last_solve_succeeded: bool = false
+var last_solve_error: String = ""
+func allocate_pin_id() -> int:
+	var allocated_id: int = next_pin_id
+	next_pin_id += 1
+	return allocated_id
 func reset() -> void:
 	jacobian.clear()
 	guess.clear()
@@ -38,7 +114,13 @@ func reset() -> void:
 	connections.clear()
 	cache.clear()
 	global_dsu = DSU.new()
+	node_count = 0
+	next_pin_id = 0
+	last_solve_succeeded = false
+	last_solve_error = ""
 func connect_pin(pin1: int, pin2: int) -> void:
+	if pin1 < 0 or pin2 < 0 or pin1 == pin2:
+		return
 	var max_index: int = maxi(pin1, pin2)
 	while connections.size() <= max_index:
 		connections.append([])
@@ -47,10 +129,22 @@ func connect_pin(pin1: int, pin2: int) -> void:
 	if not connections[pin2].has(pin1):
 		connections[pin2].append(pin1)
 func disconnect_pin(pin1: int, pin2: int) -> void:
+	if pin1 < 0 or pin2 < 0:
+		return
 	if pin1 < connections.size() and connections[pin1].has(pin2):
 		connections[pin1].erase(pin2)
 	if pin2 < connections.size() and connections[pin2].has(pin1):
 		connections[pin2].erase(pin1)
+func clear_pin_connections(pin_id: int) -> void:
+	if pin_id < 0 or pin_id >= connections.size():
+		return
+	var neighbors: Array = connections[pin_id].duplicate()
+	for neighbor_id in neighbors:
+		disconnect_pin(pin_id, neighbor_id)
+func has_connection(pin1: int, pin2: int) -> bool:
+	if pin1 < 0 or pin2 < 0 or pin1 >= connections.size():
+		return false
+	return connections[pin1].has(pin2)
 func prepare_nodes() -> void:
 	global_dsu = DSU.new()
 	for pin_a in range(connections.size()):
@@ -64,7 +158,7 @@ func find_pin_roots() -> void:
 	var pins_arr := get_tree().get_nodes_in_group("Pin")
 	for pin_node in pins_arr:
 		var pin := pin_node as Pin
-		if pin == null:
+		if pin == null or pin.is_queued_for_deletion():
 			continue
 		var root: Variant = global_dsu.find(pin.id)
 		if not root_to_index.has(root):
@@ -75,26 +169,121 @@ func prepare_jacobian(clear_cache: bool = true) -> void:
 	if clear_cache:
 		cache.clear()
 	find_pin_roots()
-	var node_count: int = 0
+	node_count = 0
 	for pin_id in pins:
 		node_count = maxi(node_count, pins[pin_id] + 1)
 	var total_unknowns: int = node_count
 	var components := get_tree().get_nodes_in_group("Node")
 	for component in components:
+		if component == null or component.is_queued_for_deletion():
+			continue
 		if component.has_method("assign_mna_index"):
 			total_unknowns += component.assign_mna_index(total_unknowns)
 	jacobian.resize(total_unknowns * total_unknowns)
 	jacobian.fill(0.0)
 	guess.resize(total_unknowns)
 	guess.fill(0.0)
+	residual.resize(total_unknowns)
+	residual.fill(0.0)
+func get_shunt_conductance() -> float:
+	return 1.0 / maxf(shunt_resistance, 1e-12)
 func process_all_fx(curr_guess: PackedFloat64Array) -> void:
 	residual.resize(curr_guess.size())
 	residual.fill(0.0)
 	var components := get_tree().get_nodes_in_group("Node")
 	for component in components:
+		if component == null or component.is_queued_for_deletion():
+			continue
 		component.output(curr_guess, residual, pins)
+	var shunt_conductance: float = get_shunt_conductance()
+	for node_idx in range(mini(node_count, curr_guess.size())):
+		residual[node_idx] += shunt_conductance * curr_guess[node_idx]
 func process_all_jacobians(curr_guess: PackedFloat64Array) -> void:
 	jacobian.fill(0.0)
 	var components := get_tree().get_nodes_in_group("Node")
 	for component in components:
+		if component == null or component.is_queued_for_deletion():
+			continue
 		component.jacobian(curr_guess, jacobian, residual, pins)
+	var shared: int = curr_guess.size()
+	var shunt_conductance: float = get_shunt_conductance()
+	for node_idx in range(mini(node_count, shared)):
+		jacobian[node_idx * shared + node_idx] += shunt_conductance
+func get_pin_voltage(pin_id: int) -> Variant:
+	if not pins.has(pin_id):
+		return null
+	var node_idx: int = pins[pin_id]
+	if node_idx < 0 or node_idx >= guess.size():
+		return null
+	return guess[node_idx]
+func perform_newton_raphson(iteration_limit: int = -1, tolerance: float = -1.0) -> PackedFloat64Array:
+	last_solve_succeeded = false
+	last_solve_error = ""
+	var effective_iterations: int = iteration_limit if iteration_limit > 0 else max_iterations
+	var effective_tolerance: float = tolerance if tolerance > 0.0 else convergence_tolerance
+	var n: int = guess.size()
+	if n == 0:
+		last_solve_succeeded = true
+		return guess
+	# Switches can change between solves without changing the node map or matrix size.
+	var closed_nodes := DSU.new()
+	for component in get_tree().get_nodes_in_group("Node"):
+		if not component.is_queued_for_deletion() and component.has_method("prepare_switch_constraint"):
+			component.prepare_switch_constraint(closed_nodes, pins)
+	var curr_guess: PackedFloat64Array = guess.duplicate()
+	var rhs: PackedFloat64Array = PackedFloat64Array()
+	rhs.resize(n)
+	var delta: PackedFloat64Array = PackedFloat64Array()
+	delta.resize(n)
+	for iteration in range(effective_iterations):
+		process_all_fx(curr_guess)
+		var max_residual: float = 0.0
+		for i in range(n):
+			var abs_res: float = absf(residual[i])
+			if not is_finite(abs_res):
+				last_solve_error = "Non-finite residual encountered during simulation"
+				return PackedFloat64Array()
+			if abs_res > max_residual:
+				max_residual = abs_res
+		if max_residual < effective_tolerance:
+			guess = curr_guess
+			last_solve_succeeded = true
+			return guess
+		process_all_jacobians(curr_guess)
+		for i in range(n):
+			rhs[i] = -residual[i]
+		var jacobian_copy: PackedFloat64Array = jacobian.duplicate()
+		var solved: bool = MatrixOps.dense_GE(jacobian_copy, rhs, delta)
+		if not solved:
+			last_solve_error = "Singular circuit matrix: dense_GE failed"
+			return PackedFloat64Array()
+		var max_step: float = 0.0
+		var max_guess_abs: float = 1.0
+		for i in range(n):
+			var step_abs: float = absf(delta[i])
+			if not is_finite(step_abs):
+				last_solve_error = "Non-finite solution step encountered"
+				return PackedFloat64Array()
+			if step_abs > max_step:
+				max_step = step_abs
+			curr_guess[i] += delta[i]
+			max_guess_abs = maxf(max_guess_abs, absf(curr_guess[i]))
+		if max_step <= effective_tolerance * max_guess_abs and max_residual <= maxf(effective_tolerance * 100.0, 1e-8 * max_guess_abs):
+			guess = curr_guess
+			last_solve_succeeded = true
+			return guess
+	process_all_fx(curr_guess)
+	var final_residual: float = 0.0
+	for i in range(n):
+		var abs_res: float = absf(residual[i])
+		if not is_finite(abs_res):
+			last_solve_error = "Non-finite residual after Newton-Raphson iterations"
+			return PackedFloat64Array()
+		if abs_res > final_residual:
+			final_residual = abs_res
+	if final_residual < effective_tolerance * 1000.0:
+		guess = curr_guess
+		last_solve_succeeded = true
+		return guess
+	last_solve_error = "Newton-Raphson failed to converge (residual: %.3e)" % final_residual
+	return PackedFloat64Array()

@@ -1,13 +1,21 @@
 [gd_scene format=3 uid="uid://dt5sj3wrxg2fj"]
-
 [ext_resource type="Script" uid="uid://c0h2mylskxave" path="res://components/pin.gd" id="1_jvpgb"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_6qx4q"]
-radius = 0.034
-height = 0.46
-
+[sub_resource type="CylinderMesh" id="CylinderMesh_pin"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 0.44
+radial_segments = 12
+[sub_resource type="SphereShape3D" id="SphereShape3D_pin"]
+radius = 0.28
 [node name="Pin" type="Node3D" unique_id=1271999491]
 script = ExtResource("1_jvpgb")
-
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1125276890]
-mesh = SubResource("CapsuleMesh_6qx4q")
+mesh = SubResource("CylinderMesh_pin")
+[node name="PinBody" type="StaticBody3D" parent="." unique_id=1498301201]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+collision_layer = 4
+collision_mask = 0
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PinBody" unique_id=1498301202]
+shape = SubResource("SphereShape3D_pin")
+[node name="WireAnchor" type="Marker3D" parent="." unique_id=1498301203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)

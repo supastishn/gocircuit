@@ -9,27 +9,34 @@ var pitch: float = 0.0
 func _ready() -> void:
 	yaw = rotation.y
 	pitch = rotation.x
+	if is_instance_valid(CircuitManager):
+		sensitivity = CircuitManager.camera_sensitivity
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		active_drag_index = -1
 		is_mouse_dragging = false
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventScreenTouch:
-		if event.pressed:
-			if active_drag_index == -1 and not _is_touch_on_ui(event.position):
-				active_drag_index = event.index
-		elif event.index == active_drag_index:
+		if not event.pressed and event.index == active_drag_index:
 			active_drag_index = -1
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			is_mouse_dragging = false
+func _unhandled_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and active_drag_index == -1 and not _is_interaction_blocked(event.position):
+			active_drag_index = event.index
 	elif event is InputEventScreenDrag:
 		if event.index == active_drag_index:
 			_rotate_camera(event.relative)
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				if active_drag_index == -1 and not _is_touch_on_ui(event.position):
-					is_mouse_dragging = true
-			else:
-				is_mouse_dragging = false
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			if active_drag_index == -1 and not _is_interaction_blocked(event.position):
+				is_mouse_dragging = true
 	elif event is InputEventMouseMotion:
 		if is_mouse_dragging and active_drag_index == -1:
 			_rotate_camera(event.relative)
@@ -37,6 +44,14 @@ func _rotate_camera(relative: Vector2) -> void:
 	yaw -= relative.x * sensitivity
 	pitch = clampf(pitch - relative.y * sensitivity, deg_to_rad(min_pitch_degrees), deg_to_rad(max_pitch_degrees))
 	rotation = Vector3(pitch, yaw, 0.0)
+func _is_interaction_blocked(screen_pos: Vector2) -> bool:
+	if _is_touch_on_ui(screen_pos):
+		return true
+	var parent_node: Node = get_parent()
+	if parent_node != null and parent_node.has_method("should_block_camera_at"):
+		if parent_node.should_block_camera_at(screen_pos):
+			return true
+	return false
 func _is_touch_on_ui(screen_pos: Vector2) -> bool:
 	var viewport_rect: Rect2 = get_viewport().get_visible_rect()
 	var root_node: Window = get_tree().root
@@ -64,12 +79,12 @@ func _is_touch_on_ui(screen_pos: Vector2) -> bool:
 		if not control or not control.is_visible_in_tree():
 			continue
 		if control is BaseButton:
-			if control.get_global_rect().has_point(screen_pos):
+			if _is_point_in_control_clipped(control, screen_pos):
 				return true
 		var control_name_lower: String = control.name.to_lower()
 		var control_class_name: String = control.get_class()
-		if control_name_lower.contains("joystick") or control_class_name == "VirtualJoystick":# or control is VirtualJoystickDX:
-			if control.get_global_rect().has_point(screen_pos):
+		if control_name_lower.contains("joystick") or control_class_name == "VirtualJoystick":
+			if _is_point_in_control_clipped(control, screen_pos):
 				return true
 			var radius_variant: Variant = control.get("joystick_radius")
 			if radius_variant != null:
@@ -80,6 +95,16 @@ func _is_touch_on_ui(screen_pos: Vector2) -> bool:
 		if control.mouse_filter == Control.MOUSE_FILTER_STOP:
 			var control_rect: Rect2 = control.get_global_rect()
 			if control_rect.size.x < viewport_rect.size.x * 0.95 or control_rect.size.y < viewport_rect.size.y * 0.95:
-				if control_rect.has_point(screen_pos):
+				if _is_point_in_control_clipped(control, screen_pos):
 					return true
 	return false
+func _is_point_in_control_clipped(control: Control, screen_pos: Vector2) -> bool:
+	if not control.get_global_rect().has_point(screen_pos):
+		return false
+	var parent_node: Node = control.get_parent()
+	while parent_node is Control:
+		var parent_ctrl := parent_node as Control
+		if parent_ctrl.clip_contents and not parent_ctrl.get_global_rect().has_point(screen_pos):
+			return false
+		parent_node = parent_ctrl.get_parent()
+	return true

@@ -1,0 +1,163 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://ui/settings_menu.gd" id="1_settings"]
+[node name="SettingsMenu" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.08, 0.65)
+script = ExtResource("1_settings")
+[node name="SettingsPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -220.0
+offset_right = 240.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+[node name="Margin" type="MarginContainer" parent="SettingsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+[node name="HeaderHBox" type="HBoxContainer" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+[node name="TitleLabel" type="Label" parent="SettingsPanel/Margin/VBox/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Settings"
+[node name="CloseButton" type="Button" parent="SettingsPanel/Margin/VBox/HeaderHBox"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+[node name="TopSeparator" type="HSeparator" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+[node name="Scroll" type="ScrollContainer" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+[node name="FieldsVBox" type="VBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+[node name="ShuntRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/ShuntRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Global Shunt Resistance (Ohm)"
+[node name="ShuntInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/ShuntRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="ResistorRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/ResistorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Default Resistor Resistance (Ohm)"
+[node name="ResistorInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/ResistorRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="MinValRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/MinValRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Min User Value"
+[node name="MinValInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/MinValRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="MaxValRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/MaxValRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Max User Value"
+[node name="MaxValInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/MaxValRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="TicksRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/TicksRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Physics Ticks / Sec (Hz)"
+[node name="TicksInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/TicksRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="MaxIterRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/MaxIterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NR Max Iterations"
+[node name="MaxIterInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/MaxIterRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="TolRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/TolRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NR Tolerance"
+[node name="TolInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/TolRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="EpsilonRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/EpsilonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Matrix Pivot Epsilon"
+[node name="EpsilonInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/EpsilonRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="SensitivityRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/SensitivityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Camera Sensitivity"
+[node name="SensitivityInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/SensitivityRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="SpeedRow" type="HBoxContainer" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox"]
+layout_mode = 2
+[node name="Label" type="Label" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/SpeedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Camera Move Speed"
+[node name="SpeedInput" type="LineEdit" parent="SettingsPanel/Margin/VBox/Scroll/FieldsVBox/SpeedRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+[node name="BottomSeparator" type="HSeparator" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+[node name="FeedbackLabel" type="Label" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+autowrap_mode = 2
+[node name="FooterHBox" type="HBoxContainer" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+[node name="ResetDefaultsButton" type="Button" parent="SettingsPanel/Margin/VBox/FooterHBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Reset Defaults"
+[node name="ApplyButton" type="Button" parent="SettingsPanel/Margin/VBox/FooterHBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Apply & Close"

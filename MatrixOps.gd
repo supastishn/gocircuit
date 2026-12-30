@@ -1,5 +1,9 @@
 extends Node
-const EPSILON: float = 1e-13
+const DEFAULT_PIVOT_EPSILON: float = 1e-13
+var pivot_epsilon: float = DEFAULT_PIVOT_EPSILON
+func _ready() -> void:
+	if is_instance_valid(CircuitManager):
+		pivot_epsilon = CircuitManager.pivot_epsilon
 func smvm(sparse_keys: PackedInt32Array, sparse_values: PackedFloat64Array, vector: PackedFloat64Array, output: PackedFloat64Array) -> void:
 	var shared: int = vector.size()
 	for i in range(sparse_keys.size()):
@@ -10,15 +14,17 @@ func smvm(sparse_keys: PackedInt32Array, sparse_values: PackedFloat64Array, vect
 		output[row] += value * vector[col]
 func dense_GE(matrix: PackedFloat64Array, vector: PackedFloat64Array, output: PackedFloat64Array) -> bool:
 	var shared: int = vector.size()
+	if shared == 0 or matrix.size() != shared * shared:
+		return false
 	for variable in range(shared):
 		var max_row: int = variable
 		var max_abs_val: float = abs(matrix[variable * shared + variable])
 		for row in range(variable + 1, shared):
 			var current_abs_val: float = abs(matrix[row * shared + variable])
-			if current_abs_val > max_abs_val:
+			if not is_finite(current_abs_val) or current_abs_val > max_abs_val:
 				max_abs_val = current_abs_val
 				max_row = row
-		if max_abs_val < EPSILON:
+		if not is_finite(max_abs_val) or max_abs_val < pivot_epsilon:
 			return false
 		if max_row != variable:
 			for col in range(shared):
@@ -39,5 +45,8 @@ func dense_GE(matrix: PackedFloat64Array, vector: PackedFloat64Array, output: Pa
 		var sum: float = vector[row]
 		for col in range(row + 1, shared):
 			sum -= matrix[row * shared + col] * output[col]
-		output[row] = sum / matrix[row * shared + row]
+		var diag: float = matrix[row * shared + row]
+		if not is_finite(diag) or abs(diag) < pivot_epsilon or not is_finite(sum):
+			return false
+		output[row] = sum / diag
 	return true

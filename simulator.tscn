@@ -2,8 +2,17 @@
 
 [ext_resource type="Script" uid="uid://owqv76ygw6ih" path="res://simulator.gd" id="1_vjc0a"]
 [ext_resource type="Script" uid="uid://dlq4h8nrnh37w" path="res://camera.gd" id="2_camera"]
+[ext_resource type="PackedScene" path="res://ui/settings_menu.tscn" id="3_settings"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.16, 0.19, 0.24, 1)
+roughness = 0.85
 
 [sub_resource type="BoxMesh" id="BoxMesh_g7b7a"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector3(100, 0.276, 100)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(100, 0.276, 100)
 
 [sub_resource type="Gradient" id="Gradient_pu4iu"]
@@ -30,46 +39,81 @@ script = ExtResource("1_vjc0a")
 [node name="Floor" type="MeshInstance3D" parent="." unique_id=582013871]
 mesh = SubResource("BoxMesh_g7b7a")
 
+[node name="FloorBody" type="StaticBody3D" parent="Floor" unique_id=582013872]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor/FloorBody" unique_id=582013873]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Components" type="Node3D" parent="." unique_id=582013874]
+
+[node name="Wires" type="Node3D" parent="." unique_id=582013875]
+
 [node name="Camera" type="Camera3D" parent="." unique_id=519141153]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 7.2684197, 0)
 script = ExtResource("2_camera")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1525076609]
 
-[node name="Forward" type="TouchScreenButton" parent="CanvasLayer" unique_id=1941142771]
-position = Vector2(110, 390)
+[node name="DPadContainer" type="Control" parent="CanvasLayer" unique_id=1941142770]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -280.0
+offset_right = 280.0
+offset_bottom = -24.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Forward" type="TouchScreenButton" parent="CanvasLayer/DPadContainer" unique_id=1941142771]
+position = Vector2(88, 0)
 texture_normal = SubResource("GradientTexture2D_btn_light")
 passby_press = true
 action = "forward"
 
-[node name="Backward" type="TouchScreenButton" parent="CanvasLayer" unique_id=1941142772]
-position = Vector2(110, 550)
+[node name="Backward" type="TouchScreenButton" parent="CanvasLayer/DPadContainer" unique_id=1941142772]
+position = Vector2(88, 176)
 texture_normal = SubResource("GradientTexture2D_btn_light")
 passby_press = true
 action = "backward"
 
-[node name="Left" type="TouchScreenButton" parent="CanvasLayer" unique_id=1941142773]
-position = Vector2(30, 470)
+[node name="Left" type="TouchScreenButton" parent="CanvasLayer/DPadContainer" unique_id=1941142773]
+position = Vector2(0, 88)
 texture_normal = SubResource("GradientTexture2D_btn_light")
 passby_press = true
 action = "left"
 
-[node name="Right" type="TouchScreenButton" parent="CanvasLayer" unique_id=1941142774]
-position = Vector2(190, 470)
+[node name="Right" type="TouchScreenButton" parent="CanvasLayer/DPadContainer" unique_id=1941142774]
+position = Vector2(176, 88)
 texture_normal = SubResource("GradientTexture2D_btn_light")
 passby_press = true
 action = "right"
 
-[node name="Up" type="TouchScreenButton" parent="CanvasLayer" unique_id=1146379610]
+[node name="VerticalMoveContainer" type="Control" parent="CanvasLayer" unique_id=1941142775]
 visible = false
-position = Vector2(850, 470)
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -112.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Up" type="TouchScreenButton" parent="CanvasLayer/VerticalMoveContainer" unique_id=1146379610]
 texture_normal = SubResource("GradientTexture2D_btn_light")
 passby_press = true
 action = "up"
 
-[node name="Down" type="TouchScreenButton" parent="CanvasLayer" unique_id=486960996]
-visible = false
-position = Vector2(970, 470)
+[node name="Down" type="TouchScreenButton" parent="CanvasLayer/VerticalMoveContainer" unique_id=486960996]
+position = Vector2(96, 0)
 texture_normal = SubResource("GradientTexture2D_btn_dark")
 passby_press = true
 action = "down"
@@ -83,13 +127,174 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="TopBar" type="Panel" parent="CanvasLayer/Control" unique_id=2072036532]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 72.0
+grow_horizontal = 2
+
 [node name="HBox" type="HBoxContainer" parent="CanvasLayer/Control" unique_id=2072036533]
 layout_mode = 1
-anchors_preset = -1
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 0.2
-offset_right = 40.0
-offset_bottom = 40.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 62.0
+grow_horizontal = 2
+theme_override_constants/separation = 8
+
+[node name="PaletteScroll" type="ScrollContainer" parent="CanvasLayer/Control/HBox" unique_id=2072036539]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_scroll_mode = 0
+
+[node name="PaletteHBox" type="HBoxContainer" parent="CanvasLayer/Control/HBox/PaletteScroll" unique_id=2072036590]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ResistorButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox" unique_id=2072036534]
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Resistor"
+
+[node name="BatteryButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox" unique_id=2072036535]
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Battery"
+
+[node name="CapacitorButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox" unique_id=2072036536]
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Capacitor"
+
+[node name="CurrentSourceButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox" unique_id=2072036537]
+custom_minimum_size = Vector2(128, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Current Source"
+
+[node name="DiodeButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox" unique_id=2072036538]
+custom_minimum_size = Vector2(90, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Diode"
+
+[node name="LEDButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox"]
+custom_minimum_size = Vector2(90, 52)
+layout_mode = 2
+focus_mode = 0
+text = "LED"
+
+[node name="SwitchButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox"]
+custom_minimum_size = Vector2(90, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Switch"
+
+[node name="MenuButton" type="Button" parent="CanvasLayer/Control/HBox" unique_id=2072036588]
+custom_minimum_size = Vector2(80, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Menu"
+
+[node name="SettingsButton" type="Button" parent="CanvasLayer/Control/HBox" unique_id=2072036554]
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Settings"
+
+[node name="RunButton" type="Button" parent="CanvasLayer/Control/HBox" unique_id=2072036540]
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Run"
+
+[node name="StatusLabel" type="Label" parent="CanvasLayer/Control" unique_id=2072036541]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 78.0
+offset_right = -320.0
+offset_bottom = 134.0
+grow_horizontal = 2
+mouse_filter = 2
+text = "Tap a component to place where camera points, or drag onto floor. Tap or drag pins to wire."
+autowrap_mode = 2
+
+[node name="InspectorPanel" type="PanelContainer" parent="CanvasLayer/Control" unique_id=2072036542]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -310.0
+offset_top = 82.0
+offset_right = -10.0
+offset_bottom = 456.0
+grow_horizontal = 0
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/Control/InspectorPanel" unique_id=2072036543]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/Control/InspectorPanel/Margin" unique_id=2072036544]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderHBox" type="HBoxContainer" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox" unique_id=2072036545]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox/HeaderHBox" unique_id=2072036546]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Component"
+
+[node name="CloseButton" type="Button" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox/HeaderHBox" unique_id=2072036547]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="TopSeparator" type="HSeparator" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox" unique_id=2072036548]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox" unique_id=2072036549]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PropsVBox" type="VBoxContainer" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox/Scroll" unique_id=2072036550]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="BottomSeparator" type="HSeparator" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox" unique_id=2072036551]
+layout_mode = 2
+
+[node name="ReadoutLabel" type="Label" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox" unique_id=2072036552]
+layout_mode = 2
+text = "Voltages: --"
+autowrap_mode = 2
+
+[node name="DeleteButton" type="Button" parent="CanvasLayer/Control/InspectorPanel/Margin/VBox" unique_id=2072036553]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 0
+text = "Delete Component"
+
+[node name="SettingsMenu" parent="CanvasLayer/Control" unique_id=2072036589 instance=ExtResource("3_settings")]
+visible = false
+layout_mode = 1
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=596841985]
 transform = Transform3D(0.99999845, -0.0017453283, 0, 0.00041631915, 0.23853306, 0.9711343, -0.0016949482, -0.9711328, 0.23853344, 0, 21.570976, 0)
