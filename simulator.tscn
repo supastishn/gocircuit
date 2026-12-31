@@ -215,6 +215,12 @@ layout_mode = 2
 focus_mode = 0
 text = "Breadboard"
 
+[node name="InductorButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox"]
+custom_minimum_size = Vector2(90, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Inductor"
+
 [node name="MenuButton" type="Button" parent="CanvasLayer/Control/HBox" unique_id=2072036588]
 custom_minimum_size = Vector2(80, 52)
 layout_mode = 2

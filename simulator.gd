@@ -17,6 +17,7 @@ const SWITCH_SCRIPT: Script = preload("res://components/linear/switch/switch.gd"
 const AMMETER_SCRIPT := preload("res://components/linear/ammeter/ammeter.gd")
 const VOLTMETER_SCRIPT := preload("res://components/linear/voltmeter/voltmeter.gd")
 const BREADBOARD_SCRIPT := preload("res://components/breadboard/breadboard.gd")
+const INDUCTOR_SCRIPT := preload("res://components/linear/inductor/inductor.gd")
 const DIODE_SCRIPT: Script = preload("res://components/nonlinear/diode/diode.gd")
 const LED_SCRIPT: Script = preload("res://components/nonlinear/led/led.gd")
 var dragging_component: Component = null
@@ -58,6 +59,7 @@ func _ready() -> void:
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/AmmeterButton.button_down.connect(_on_palette_button_down.bind(AMMETER_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/VoltmeterButton.button_down.connect(_on_palette_button_down.bind(VOLTMETER_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/BreadboardButton.button_down.connect(_on_palette_button_down.bind(BREADBOARD_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/InductorButton.button_down.connect(_on_palette_button_down.bind(INDUCTOR_SCRIPT))
 	$CanvasLayer/Control/HBox/MenuButton.pressed.connect(_on_menu_button_pressed)
 	$CanvasLayer/Control/HBox/SettingsButton.pressed.connect(_open_settings_page)
 	$CanvasLayer/Control/HBox/RunButton.pressed.connect(_on_run_button_pressed)

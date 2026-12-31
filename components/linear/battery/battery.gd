@@ -1,5 +1,7 @@
 extends Component
 @export var voltage: float = 5.0
+@export_enum("Ideal", "Non-ideal") var model_type: String = "Ideal"
+@export_range(0.0, 1.0e9, 0.01, "or_greater") var internal_resistance: float = 0.1
 var current_index: int = -1
 func get_component_name() -> String:
 	return "Battery"
@@ -28,7 +30,8 @@ func output(guess: PackedFloat64Array, residual: PackedFloat64Array, pin_map: Di
 	var branch_current: float = guess[current_index]
 	residual[pos_node] += branch_current
 	residual[neg_node] -= branch_current
-	residual[current_index] += guess[pos_node] - guess[neg_node] - voltage
+	var series_resistance: float = internal_resistance if model_type == "Non-ideal" else 0.0
+	residual[current_index] += guess[pos_node] - guess[neg_node] - voltage - series_resistance * branch_current
 func jacobian(guess: PackedFloat64Array, jacobian_matrix: PackedFloat64Array, residual, pin_map: Dictionary) -> void:
 	if current_index < 0 or current_index >= guess.size():
 		return
@@ -41,3 +44,5 @@ func jacobian(guess: PackedFloat64Array, jacobian_matrix: PackedFloat64Array, re
 	jacobian_matrix[neg_node * shared + current_index] -= 1.0
 	jacobian_matrix[current_index * shared + pos_node] += 1.0
 	jacobian_matrix[current_index * shared + neg_node] -= 1.0
+	if model_type == "Non-ideal":
+		jacobian_matrix[current_index * shared + current_index] -= internal_resistance
