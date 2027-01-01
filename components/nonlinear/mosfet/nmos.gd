@@ -14,13 +14,31 @@ func polarity() -> float:
 func get_component_name() -> String:
 	return "NMOS"
 
+# The package lies flat, with its back plate on the board.
+func get_floor_offset() -> float:
+	return 0.331
+
+func _ensure_label() -> void:
+	super._ensure_label()
+	$Label.position = Vector3(0, 0.16, -1.87)
+	update_label_readout()
+
+func update_label_readout(voltage_text: String = "") -> void:
+	$Label.text = voltage_text
+
 func apply_model() -> void:
 	clear_model()
 	var pins_config := []
-	for x in [0.0, 0.6, -0.6]:
-		pins_config.append({"pos": Vector3(x, 0, 0.51), "rot": Vector3(90, 0, 0)})
+	for x in [0.0, 0.414, -0.414]:
+		pins_config.append({"pos": Vector3(x, -0.0265, 1.715), "rot": Vector3(90, 0, 0)})
 	ensure_pins(pins_config)
-	update_hit_box(Vector3(1.47, 0.32, 0.61))
+	for pin in $Pins.get_children():
+		var target := pin.get_node("PinBody/CollisionShape3D") as CollisionShape3D
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.407, 1.24, 0.44)
+		target.shape = shape
+		target.position.y = -0.41
+	update_hit_box(Vector3(1.67, 0.68, 2.36), Vector3(0, 0, -0.43))
 
 # Work in forward NMOS coordinates. Swap the channel ends under reverse bias.
 # Return signed drain current and its derivatives with respect to G, D and S.

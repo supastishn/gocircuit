@@ -331,7 +331,7 @@ func _run() -> void:
 	var voltmeter = components.get_child(-3)
 	var probe = components.get_child(-2)
 	var load_resistor = components.get_child(-1)
-	check(ammeter.get_node("Model/Ammeter/Dial/Unit").text == "A" and voltmeter.get_node("Model/Voltmeter/Dial/Unit").text == "V", "Palette places distinct meter models")
+	check(ammeter.has_node("Model/Ammeter/Print A") and voltmeter.has_node("Model/Voltmeter/Print V"), "Palette places distinct meter models")
 	load_resistor.resistance = 100.0
 	simulator._create_wire(battery.pins[0], ammeter.pins[0])
 	simulator._create_wire(ammeter.pins[1], load_resistor.pins[0])

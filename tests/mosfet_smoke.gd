@@ -24,7 +24,15 @@ func _run() -> void:
 			sim.dragging_component = null
 		await process_frame
 		var mos = parts[0]
-		check(mos.pins.size() == 3 and mos.find_child("Marking", true, false).text == part, part + " model")
+		check(mos.pins.size() == 3 and mos.get_node("Model").get_child(0).name == part and mos.find_child("Marking", true, false) is MeshInstance3D, part + " model")
+		for i in 3:
+			var pin = mos.pins[i]
+			var lead := pin.get_node("MeshInstance3D") as MeshInstance3D
+			var bounds := lead.global_transform * lead.get_aabb()
+			var anchor: Vector3 = pin.get_wire_anchor_position()
+			check(bounds.has_point(anchor), part + " anchor on lead " + str(i))
+			check(absf(bounds.get_center().x - anchor.x) < 0.002, part + " centered contact")
+			check(bounds.size.z > 1.0, part + " stamped lead")
 		for i in [1, 2]:
 			sim._create_wire(parts[i].pins[1], mos.pins[1])
 			sim._create_wire(parts[i].pins[0], mos.pins[0 if i == 1 else 2])

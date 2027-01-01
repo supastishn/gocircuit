@@ -143,7 +143,10 @@ func _ensure_label() -> void:
 		add_child(label)
 	label.text = get_component_name()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0.0, 0.5, 0.0)
+	var hit := $HitBody/CollisionShape3D as CollisionShape3D
+	var box := hit.shape as BoxShape3D
+	label.position = Vector3(0.0, 0.26, hit.position.z - box.size.z * 0.5 - 0.26)
+	label.pixel_size = 0.0035
 	label.font_size = 36
 	label.outline_size = 10
 

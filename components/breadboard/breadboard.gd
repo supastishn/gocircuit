@@ -10,19 +10,11 @@ const RAIL_Z := [-1.30, -1.49, 1.49, 1.30]
 func get_component_name() -> String:
 	return "Breadboard"
 
+func get_floor_offset() -> float:
+	return 0.108
+
 func apply_model() -> void:
 	clear_model()
-	var body := add_cuboid(Vector3(6.0, 0.18, 3.55), Vector3.ZERO, Color("#e8e9e6"))
-	body.name = "BreadboardBody"
-	# Recessed-looking molded strips and the wide IC channel.
-	for row in range(10):
-		var z: float = MAIN_ROW_CENTERS[row]
-		add_cuboid(Vector3(5.72, 0.012, 0.145), Vector3(0.0, 0.096, z), Color("#dedfdd"))
-	add_cuboid(Vector3(5.76, 0.016, 0.34), Vector3(0.0, 0.097, 0.0), Color("#c9cbc9"))
-	for rail in range(4):
-		var z: float = RAIL_Z[rail]
-		add_cuboid(Vector3(5.45, 0.009, 0.12), Vector3(0.0, 0.097, z), Color("#f0f0ed"))
-		add_cuboid(Vector3(5.32, 0.006, 0.012), Vector3(0.0, 0.103, z + (0.045 if rail % 2 == 0 else -0.045)), Color("#d64b45" if rail % 2 == 0 else "#4b78bd"))
 	var pin_configs: Array = []
 	for row in range(10):
 		for column in range(COLUMNS):
@@ -34,6 +26,14 @@ func apply_model() -> void:
 			var x := (float(column) - 12.0) * HOLE_SPACING
 			pin_configs.append({"pos": Vector3(x, 0.11, RAIL_Z[rail]), "rot": Vector3.ZERO, "color": Color("#4e5661")})
 	ensure_pins(pin_configs)
+	# Keep individual highlights and hit targets inside the molded openings.
+	var target := BoxShape3D.new()
+	target.size = Vector3(0.182, 0.04, 0.182)
+	for pin in $Pins.get_children():
+		pin.get_node("MeshInstance3D").scale = Vector3(0.84, 0.026, 0.84)
+		pin.get_node("PinBody").position.y = 0.0
+		pin.get_node("PinBody/CollisionShape3D").shape = target
+		pin.get_node("WireAnchor").position.y = 0.012
 	update_hit_box(Vector3(6.1, 0.38, 3.65))
 	call_deferred("_join_terminal_strips")
 

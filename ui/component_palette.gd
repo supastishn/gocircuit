@@ -96,13 +96,18 @@ func _add_preview(button: Button, model_scene: PackedScene) -> void:
 	viewport.own_world_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	container.add_child(viewport)
-	viewport.add_child(model_scene.instantiate())
+	var model := model_scene.instantiate() as Node3D
+	viewport.add_child(model)
+	var bounds := AABB()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name != "ContactShadow":
+			bounds = bounds.merge(mesh.global_transform * mesh.get_aabb())
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 0.74
+	camera.size = maxf(bounds.size.z, bounds.size.x * 72.0 / 188.0) * 1.12
 	viewport.add_child(camera)
-	camera.position = Vector3(0.65, 0.85, 1.4)
-	camera.look_at(Vector3.ZERO)
+	camera.position = bounds.get_center() + Vector3.UP * 5.0
+	camera.rotation_degrees.x = -90.0
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-50, -30, 0)
 	light.light_energy = 1.5

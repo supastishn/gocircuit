@@ -52,7 +52,19 @@ func _install_model() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	add_child(model_scene.instantiate())
+	var model := model_scene.instantiate()
+	add_child(model)
+	if component.get_component_name() in ["NMOS", "PMOS"]:
+		# Use the actual stamped metal leads for selection and hover.
+		for i in range(3):
+			var lead := model.find_child(["D", "S", "G"][i], true, false) as MeshInstance3D
+			var pin := component.pins[i]
+			var contact := pin.get_node("MeshInstance3D") as MeshInstance3D
+			contact.mesh = lead.mesh
+			contact.global_transform = lead.global_transform
+			pin.base_color = Color(0.84, 0.86, 0.89)
+			pin.set_highlighted(false)
+			lead.hide()
 	_update_resistor_bands(true)
 
 func _process(_delta: float) -> void:

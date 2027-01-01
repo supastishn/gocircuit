@@ -1,9 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/components/ammeter.tscn" id="1_meter"]
+[ext_resource type="PackedScene" path="res://assets/components/voltmeter.glb" id="1_model"]
 
-[node name="Voltmeter" instance=ExtResource("1_meter")]
-
-[node name="Unit" parent="Dial" index="3"]
-modulate = Color(0.15, 0.95, 0.93, 1)
-text = "V"
+[node name="Voltmeter" instance=ExtResource("1_model")]

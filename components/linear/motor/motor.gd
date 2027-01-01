@@ -24,7 +24,7 @@ func apply_model() -> void:
 	clear_model()
 	add_cuboid(Vector3(0.72, 0.5, 0.5), Vector3.ZERO, Color("#52616d"))
 	ensure_two_horizontal_pins(0.62)
-	update_hit_box(Vector3(1.05, 0.55, 0.65))
+	update_hit_box(Vector3(0.91, 0.61, 0.85))
 
 func get_time_step() -> float:
 	return 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
@@ -89,4 +89,4 @@ func _valid_nodes(a: int, b: int, guess_size: int, residual_size: int) -> bool:
 func _update_rotor_visual() -> void:
 	var rotor := get_node_or_null("Model/MotorVisual/Rotor") as Node3D
 	if rotor != null:
-		rotor.rotation.x = shaft_angle
+		rotor.rotation.y = shaft_angle

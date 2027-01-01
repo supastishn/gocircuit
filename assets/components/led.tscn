@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/components/diode.glb" id="1_diode"]
+[ext_resource type="PackedScene" path="res://assets/components/led.glb" id="1_led"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_red"]
 resource_local_to_scene = true
@@ -10,7 +10,7 @@ emission_enabled = true
 emission = Color(1, 0.05, 0.075, 1)
 emission_energy_multiplier = 0.0
 
-[node name="LED" instance=ExtResource("1_diode")]
+[node name="LED" instance=ExtResource("1_led")]
 
-[node name="Epoxy package" parent="." index="1"]
+[node name="Epoxy package" parent="." index="0"]
 material_override = SubResource("StandardMaterial3D_red")

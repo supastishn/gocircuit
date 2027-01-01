@@ -1,11 +1,5 @@
 [gd_scene format=3]
 
-[sub_resource type="CylinderMesh" id="Cylinder"]
-top_radius = 0.2
-bottom_radius = 0.2
-height = 0.58
+[ext_resource type="PackedScene" path="res://assets/components/potentiometer.glb" id="1_model"]
 
-[node name="Potentiometer" type="Node3D"]
-[node name="Body" type="MeshInstance3D" parent="."]
-rotation = Vector3(0, 0, 1.5708)
-mesh = SubResource("Cylinder")
+[node name="Potentiometer" instance=ExtResource("1_model")]

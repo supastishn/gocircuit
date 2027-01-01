@@ -1,60 +1,19 @@
 [gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="Plastic"]
-albedo_color = Color(0.085, 0.105, 0.135, 1)
-roughness = 0.64
+[ext_resource type="PackedScene" path="res://assets/components/nmos.glb" id="1_model"]
 
-[sub_resource type="BoxMesh" id="Package"]
-material = SubResource("Plastic")
-size = Vector3(1.46, 0.28, 0.57)
+[ext_resource type="Shader" path="res://assets/components/mosfet_shadow.gdshader" id="2_shadow"]
 
-[sub_resource type="StandardMaterial3D" id="Metal"]
-metallic = 0.65
-roughness = 0.35
-albedo_color = Color(0.74, 0.76, 0.79, 1)
+[sub_resource type="ShaderMaterial" id="Shadow"]
+shader = ExtResource("2_shadow")
 
-[sub_resource type="BoxMesh" id="Tab"]
-material = SubResource("Metal")
-size = Vector3(1.34, 0.065, 0.27)
+[sub_resource type="PlaneMesh" id="Footprint"]
+material = SubResource("Shadow")
+size = Vector2(2.2, 4.2)
 
-[node name="Transistor" type="Node3D"]
+[node name="NMOS" instance=ExtResource("1_model")]
 
-[node name="Package" type="MeshInstance3D" parent="."]
-mesh = SubResource("Package")
-
-[node name="Tab" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.085, -0.415)
-mesh = SubResource("Tab")
-
-[node name="Marking" type="Label3D" parent="."]
-position = Vector3(0, 0.145, -0.105)
-rotation = Vector3(-1.570796, 0, 0)
-text = "NMOS"
-modulate = Color(0.35, 0.83, 1, 1)
-font_size = 40
-outline_size = 0
-pixel_size = 0.004
-
-[node name="G" type="Label3D" parent="."]
-position = Vector3(-0.6, 0.145, 0.15)
-rotation = Vector3(-1.570796, 0, 0)
-text = "G"
-font_size = 36
-outline_size = 0
-pixel_size = 0.004
-
-[node name="D" type="Label3D" parent="."]
-position = Vector3(0, 0.145, 0.15)
-rotation = Vector3(-1.570796, 0, 0)
-text = "D"
-font_size = 36
-outline_size = 0
-pixel_size = 0.004
-
-[node name="S" type="Label3D" parent="."]
-position = Vector3(0.6, 0.145, 0.15)
-rotation = Vector3(-1.570796, 0, 0)
-text = "S"
-font_size = 36
-outline_size = 0
-pixel_size = 0.004
+[node name="ContactShadow" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.328, 0.15)
+cast_shadow = 0
+mesh = SubResource("Footprint")
