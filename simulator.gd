@@ -19,6 +19,9 @@ const VOLTMETER_SCRIPT := preload("res://components/linear/voltmeter/voltmeter.g
 const BREADBOARD_SCRIPT := preload("res://components/breadboard/breadboard.gd")
 const INDUCTOR_SCRIPT := preload("res://components/linear/inductor/inductor.gd")
 const POTENTIOMETER_SCRIPT := preload("res://components/linear/potentiometer/potentiometer.gd")
+const NMOS_SCRIPT := preload("res://components/nonlinear/mosfet/nmos.gd")
+const PMOS_SCRIPT := preload("res://components/nonlinear/mosfet/pmos.gd")
+const MOTOR_SCRIPT := preload("res://components/linear/motor/motor.gd")
 const DIODE_SCRIPT: Script = preload("res://components/nonlinear/diode/diode.gd")
 const LED_SCRIPT: Script = preload("res://components/nonlinear/led/led.gd")
 var dragging_component: Component = null
@@ -62,6 +65,9 @@ func _ready() -> void:
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/BreadboardButton.button_down.connect(_on_palette_button_down.bind(BREADBOARD_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/InductorButton.button_down.connect(_on_palette_button_down.bind(INDUCTOR_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/PotentiometerButton.button_down.connect(_on_palette_button_down.bind(POTENTIOMETER_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/NMOSButton.button_down.connect(_on_palette_button_down.bind(NMOS_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/PMOSButton.button_down.connect(_on_palette_button_down.bind(PMOS_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/MotorButton.button_down.connect(_on_palette_button_down.bind(MOTOR_SCRIPT))
 	$CanvasLayer/Control/HBox/MenuButton.pressed.connect(_on_menu_button_pressed)
 	$CanvasLayer/Control/HBox/SettingsButton.pressed.connect(_open_settings_page)
 	$CanvasLayer/Control/HBox/RunButton.pressed.connect(_on_run_button_pressed)
@@ -654,6 +660,8 @@ func _apply_inspector_property(comp: Component, binding: Dictionary) -> void:
 	var was_clamped: bool = false
 	var min_val: float = CircuitManager.min_user_property_value
 	var max_val: float = CircuitManager.max_user_property_value
+	if comp is NMOS_SCRIPT:
+		min_val = maxf(0.0, min_val)
 	if prop_type == TYPE_FLOAT:
 		if raw_text.is_valid_float():
 			var raw_val: float = raw_text.to_float()
@@ -718,6 +726,16 @@ func _update_inspector_readout() -> void:
 		readout_label.text = "No common reference"
 		return
 	var lines: PackedStringArray = PackedStringArray()
+	if inspected_component is NMOS_SCRIPT:
+		var mos := inspected_component as NMOS_SCRIPT
+		var drain: Variant = CircuitManager.get_pin_voltage(mos.pins[0].id)
+		var source: Variant = CircuitManager.get_pin_voltage(mos.pins[1].id)
+		var gate: Variant = CircuitManager.get_pin_voltage(mos.pins[2].id)
+		if drain != null and source != null and gate != null:
+			var state := mos.channel(gate, drain, source)
+			readout_label.text = "%s · ID %s A\nVGS %s V · VDS %s V" % [
+				state.region, _format_value(state.current), _format_value(gate - source), _format_value(drain - source)]
+			return
 	for i in range(inspected_component.pins.size()):
 		var pin: Pin = inspected_component.pins[i]
 		var pin_v: Variant = CircuitManager.get_pin_voltage(pin.id)

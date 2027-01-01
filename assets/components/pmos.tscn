@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/components/nmos.tscn" id="1_base"]
+
+[node name="Transistor" instance=ExtResource("1_base")]
+
+[node name="Marking" parent="." index="2"]
+text = "PMOS"
+modulate = Color(1, 0.65, 0.3, 1)

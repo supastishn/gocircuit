@@ -227,6 +227,22 @@ layout_mode = 2
 focus_mode = 0
 text = "Potentiometer"
 
+[node name="MotorButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox"]
+custom_minimum_size = Vector2(90, 52)
+layout_mode = 2
+focus_mode = 0
+text = "Motor"
+
+[node name="NMOSButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox"]
+layout_mode = 2
+focus_mode = 0
+text = "NMOS"
+
+[node name="PMOSButton" type="Button" parent="CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox"]
+layout_mode = 2
+focus_mode = 0
+text = "PMOS"
+
 [node name="MenuButton" type="Button" parent="CanvasLayer/Control/HBox" unique_id=2072036588]
 custom_minimum_size = Vector2(80, 52)
 layout_mode = 2
