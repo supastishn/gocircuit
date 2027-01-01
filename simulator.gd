@@ -18,6 +18,7 @@ const AMMETER_SCRIPT := preload("res://components/linear/ammeter/ammeter.gd")
 const VOLTMETER_SCRIPT := preload("res://components/linear/voltmeter/voltmeter.gd")
 const BREADBOARD_SCRIPT := preload("res://components/breadboard/breadboard.gd")
 const INDUCTOR_SCRIPT := preload("res://components/linear/inductor/inductor.gd")
+const POTENTIOMETER_SCRIPT := preload("res://components/linear/potentiometer/potentiometer.gd")
 const DIODE_SCRIPT: Script = preload("res://components/nonlinear/diode/diode.gd")
 const LED_SCRIPT: Script = preload("res://components/nonlinear/led/led.gd")
 var dragging_component: Component = null
@@ -60,6 +61,7 @@ func _ready() -> void:
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/VoltmeterButton.button_down.connect(_on_palette_button_down.bind(VOLTMETER_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/BreadboardButton.button_down.connect(_on_palette_button_down.bind(BREADBOARD_SCRIPT))
 	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/InductorButton.button_down.connect(_on_palette_button_down.bind(INDUCTOR_SCRIPT))
+	$CanvasLayer/Control/HBox/PaletteScroll/PaletteHBox/PotentiometerButton.button_down.connect(_on_palette_button_down.bind(POTENTIOMETER_SCRIPT))
 	$CanvasLayer/Control/HBox/MenuButton.pressed.connect(_on_menu_button_pressed)
 	$CanvasLayer/Control/HBox/SettingsButton.pressed.connect(_open_settings_page)
 	$CanvasLayer/Control/HBox/RunButton.pressed.connect(_on_run_button_pressed)
@@ -554,6 +556,8 @@ func _inspect_component(component: Component) -> void:
 		var prop_name: String = String(prop.get("name", ""))
 		if prop_name.is_empty():
 			continue
+		if component.get_component_name() == "Battery" and prop_name == "internal_resistance" and String(component.get("model_type")) == "Ideal":
+			continue
 		_add_inspector_property_row(props_vbox, component, prop_name, prop_type)
 	if inspector_field_bindings.is_empty():
 		var empty_label := Label.new()
@@ -574,6 +578,20 @@ func _add_inspector_property_row(parent_box: VBoxContainer, comp: Component, pro
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 	var current_value: Variant = comp.get(prop_name)
+	if prop_type == TYPE_STRING and comp.get_component_name() == "Battery" and prop_name == "model_type":
+		var selector := OptionButton.new()
+		selector.custom_minimum_size = Vector2(120, 44)
+		selector.add_item("Ideal")
+		selector.add_item("Non-ideal")
+		selector.select(1 if String(current_value) == "Non-ideal" else 0)
+		selector.item_selected.connect(func(index: int) -> void:
+			_on_inspector_value_changed("Non-ideal" if index == 1 else "Ideal", comp, prop_name)
+			_inspect_component(comp)
+		)
+		row.add_child(selector)
+		inspector_field_bindings.append({"prop": prop_name, "type": prop_type, "control": selector})
+		parent_box.add_child(row)
+		return
 	if prop_type == TYPE_BOOL:
 		var check_box := CheckBox.new()
 		check_box.focus_mode = Control.FOCUS_NONE

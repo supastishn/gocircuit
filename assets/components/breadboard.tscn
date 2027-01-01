@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://assets/components/breadboard_model.gd" id="1_model"]
 
 [sub_resource type="BoxMesh" id="Body"]
-size = Vector3(2.35, 0.16, 0.9)
+size = Vector3(6.0, 0.16, 1.55)
 
 [sub_resource type="StandardMaterial3D" id="BodyMat"]
 albedo_color = Color(0.847, 0.863, 0.882, 1)
@@ -25,7 +25,7 @@ script = ExtResource("1_model")
 mesh = SubResource("Body")
 material_override = SubResource("BodyMat")
 [node name="Hole0" type="MeshInstance3D" parent="."]
-position = Vector3(-0.855, 0.086, -0.25)
+position = Vector3(-2.755, 0.086, -0.855)
 mesh = SubResource("Hole")
 material_override = SubResource("HoleMat")
 [node name="Hole1" type="MeshInstance3D" parent="."]

@@ -10,6 +10,7 @@ const MODELS: Dictionary = {
 	"Voltmeter": preload("res://assets/components/voltmeter.tscn"),
 	"Breadboard": preload("res://assets/components/breadboard.tscn"),
 	"Inductor": preload("res://assets/components/inductor.tscn"),
+	"Potentiometer": preload("res://assets/components/potentiometer.tscn"),
 	"Diode": preload("res://assets/components/diode.glb"),
 	"LED": preload("res://assets/components/led.tscn"),
 }
